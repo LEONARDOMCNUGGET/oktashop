@@ -5,10 +5,12 @@ import Dashboard from "@/components/admin/Dashboard";
 import OrdersAdmin from "@/components/admin/OrdersAdmin";
 import ProductsAdmin from "@/components/admin/ProductsAdmin";
 import type { Session } from "@/components/admin/types";
-import { ADMIN_PASSWORD, GITHUB_REPO, ghVerify } from "@/lib/admin";
+import { ADMIN_PASSWORD, adminPasswordFp, GITHUB_REPO, ghVerify } from "@/lib/admin";
 
 // Сессия админки: живёт только в localStorage браузера владельца (см. components/admin/types).
 const LS_KEY = "oktashop_admin_v1";
+// Сколько живёт сессия до повторного ввода пароля (7 дней).
+const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 type Tab = "dash" | "products" | "orders";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -22,19 +24,32 @@ export default function AdminPage() {
   const [restored, setRestored] = useState(false);
   const [tab, setTab] = useState<Tab>("dash");
 
-  // Восстановление сессии после перезагрузки.
+  // Восстановление сессии после перезагрузки: только если отпечаток пароля совпадает
+  // и сессия не старше SESSION_MS. Сменил пароль → нужно вводить его заново.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(LS_KEY);
-      if (raw) setSession(JSON.parse(raw) as Session);
+      if (raw) {
+        const s = JSON.parse(raw) as Session & { pv?: string; at?: number };
+        const fresh = s.pv === adminPasswordFp(ADMIN_PASSWORD);
+        const young = Date.now() - (s.at ?? 0) < SESSION_MS;
+        if (fresh && young) {
+          setSession(s);
+        } else {
+          localStorage.removeItem(LS_KEY);
+        }
+      }
     } catch {
-      /* ignore */
+      localStorage.removeItem(LS_KEY);
     }
     setRestored(true);
   }, []);
 
   const login = useCallback((s: Session) => {
-    localStorage.setItem(LS_KEY, JSON.stringify(s));
+    localStorage.setItem(
+      LS_KEY,
+      JSON.stringify({ ...s, pv: adminPasswordFp(ADMIN_PASSWORD), at: Date.now() })
+    );
     setSession(s);
   }, []);
 
