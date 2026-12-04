@@ -6,7 +6,7 @@
 // localStorage браузера — в бандл и в репозиторий он не попадает.
 
 /** Пароль входа в админку. Сменить здесь же (в CI переменная не задаётся). */
-export const ADMIN_PASSWORD = "oktashop-admin";
+export const ADMIN_PASSWORD = "tebya-vzlomali";
 
 export const GITHUB_REPO = "x8haker/oktashop"; // owner/repo
 export const GITHUB_BRANCH = "main";
