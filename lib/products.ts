@@ -65,8 +65,12 @@ export const categories: { name: Category; label: string; image: string }[] =
     image: pimg(c.image.slug, c.image.n),
   }));
 
+/** Бесплатные цены: true — все товары по 0 TJS, false — реальные цены из каталога. */
+export const FREE_PRICE = true;
+
 export const products: Product[] = data.products.map((p) => ({
   ...p,
+  price: FREE_PRICE ? 0 : p.price,
   images: p.images.map((n) => pimg(p.slug, n)),
 }));
 
@@ -91,4 +95,4 @@ export const allSizes = Array.from(new Set(products.flatMap((p) => p.sizes))).so
 );
 
 export const formatPrice = (v: number) =>
-  `${v.toLocaleString("ru-RU")} TJS`;
+  v === 0 ? "БЕСПЛАТНО" : `${v.toLocaleString("ru-RU")} TJS`;
